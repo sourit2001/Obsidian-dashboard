@@ -633,8 +633,8 @@
   transform: scale(0.98);
 }
 
-.cd-drop-target {
-  outline-color: var(--accent) !important;
+.cd-editing .cd-widget.cd-drop-target {
+  outline-color: var(--accent);
   transform: scale(1.015);
 }
 
@@ -758,9 +758,9 @@
   font-weight: 700;
 }
 
-.cd-calendar-today {
-  background: var(--accent) !important;
-  color: #fff !important;
+.cd-calendar-grid button.cd-calendar-today {
+  background: var(--accent);
+  color: #fff;
   box-shadow: 0 7px 18px #344e612b;
 }
 
@@ -845,12 +845,33 @@
   z-index: 3;
   top: -10px;
   left: 50%;
-  width: 34px;
-  height: 23px;
+  width: 10px;
+  height: 27px;
   transform: translateX(-50%) rotate(-7deg);
+  border-radius: 80% 20% 80% 20%;
   background: #44865b;
-  clip-path: polygon(50% 48%, 2% 16%, 36% 54%, 22% 95%, 51% 63%, 82% 96%, 69% 55%, 100% 19%);
   filter: drop-shadow(0 3px 3px #224c3533);
+}
+
+.cd-tomato-leaf::before,
+.cd-tomato-leaf::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 10px;
+  height: 24px;
+  border-radius: 80% 20% 80% 20%;
+  background: inherit;
+  transform-origin: top center;
+}
+
+.cd-tomato-leaf::before {
+  transform: rotate(-58deg);
+}
+
+.cd-tomato-leaf::after {
+  transform: rotate(58deg);
 }
 
 .cd-tomato-shine {
@@ -936,8 +957,7 @@
   body.is-mobile .workspace-leaf-content[data-type="card-dashboard-view-v2"] .view-content,
   body.is-mobile .card-dashboard-root {
     min-height: 100vh;
-    min-height: 100dvh;
-    background: #e5f4f3 !important;
+    background: #e5f4f3;
     color-scheme: light;
   }
 
@@ -945,14 +965,22 @@
     --surface: #f2fbf9;
     --surface-strong: #f5fdfb;
     min-height: 100vh;
-    min-height: 100dvh;
     padding: max(24px, env(safe-area-inset-top)) 18px
       max(24px, env(safe-area-inset-bottom));
     background:
       radial-gradient(circle at 8% 6%, var(--glow-a), transparent 36%),
       radial-gradient(circle at 92% 8%, var(--glow-b), transparent 46%),
-      linear-gradient(135deg, var(--page-a) 0%, var(--page-b) 100%) !important;
-    color: var(--ink) !important;
+      linear-gradient(135deg, var(--page-a) 0%, var(--page-b) 100%);
+    color: var(--ink);
+  }
+
+  @supports (height: 100dvh) {
+    body.is-mobile .workspace-leaf-content[data-type="card-dashboard-view-v2"],
+    body.is-mobile .workspace-leaf-content[data-type="card-dashboard-view-v2"] .view-content,
+    body.is-mobile .card-dashboard-root,
+    body.is-mobile .cd-page {
+      min-height: 100dvh;
+    }
   }
 
   body.is-mobile .cd-header,
