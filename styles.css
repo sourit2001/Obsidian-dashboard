@@ -320,13 +320,6 @@
   text-transform: uppercase;
 }
 
-.cd-clock {
-  font-size: 18px;
-  font-weight: 650;
-  color: var(--ink);
-  text-shadow: 0 1px 8px #fff;
-}
-
 .cd-grid {
   max-width: 1080px;
   margin: auto;

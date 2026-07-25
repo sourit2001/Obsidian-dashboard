@@ -12,6 +12,8 @@ const {
 } = require("obsidian");
 
 const VIEW_TYPE = "card-dashboard-view-v2";
+const BANNER_ASSET_FOLDER = "Card Dashboard Assets";
+const BANNER_IMAGE_EXTENSIONS = /^(png|jpe?g|webp|gif)$/i;
 const CARD_DEFINITIONS = [
   ["podcast", "🎧", "YouTube Podcast", "Listen and explore", "studio", "youtube podcast"],
   ["brief", "☀️", "Daily Brief", "Your daily notes", "morning", "Daily Briefs"],
@@ -217,13 +219,6 @@ class CardDashboardView extends ItemView {
       text: settings.subtitle,
     });
     const actions = header.createDiv({ cls: "cd-header-actions" });
-    actions.createDiv({
-      cls: "cd-clock",
-      text: new Date().toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    });
     const menuButton = actions.createEl("button", {
       cls: "cd-dashboard-menu",
       text: "•••",
@@ -941,6 +936,40 @@ module.exports = class CardDashboardPlugin extends Plugin {
     }
   }
 
+  async importBannerImage(file) {
+    const extension = file.name.split(".").pop() || "";
+    if (!BANNER_IMAGE_EXTENSIONS.test(extension)) {
+      throw new Error("Please choose a PNG, JPG, JPEG, WebP, or GIF image.");
+    }
+
+    const folder = this.app.vault.getAbstractFileByPath(BANNER_ASSET_FOLDER);
+    if (!folder) {
+      await this.app.vault.createFolder(BANNER_ASSET_FOLDER);
+    } else if (!(folder instanceof TFolder)) {
+      throw new Error(`“${BANNER_ASSET_FOLDER}” exists but is not a folder.`);
+    }
+
+    const safeName =
+      file.name
+        .replace(/[\\/:*?"<>|]/g, "-")
+        .replace(/^\.+/, "")
+        .trim() || `banner-${Date.now()}.${extension.toLowerCase()}`;
+    const dotIndex = safeName.lastIndexOf(".");
+    const stem = dotIndex > 0 ? safeName.slice(0, dotIndex) : safeName;
+    const suffix = dotIndex > 0 ? safeName.slice(dotIndex) : "";
+    let destination = normalizePath(`${BANNER_ASSET_FOLDER}/${safeName}`);
+    let copyNumber = 2;
+    while (this.app.vault.getAbstractFileByPath(destination)) {
+      destination = normalizePath(
+        `${BANNER_ASSET_FOLDER}/${stem}-${copyNumber}${suffix}`,
+      );
+      copyNumber += 1;
+    }
+
+    await this.app.vault.createBinary(destination, await file.arrayBuffer());
+    return destination;
+  }
+
   getDashboardBackgroundUrl() {
     if (this.settings.backgroundUrl) return this.settings.backgroundUrl;
     if (this.settings.backgroundPath) {
@@ -1107,24 +1136,46 @@ class CardDashboardSettings extends PluginSettingTab {
     containerEl.createEl("h3", { text: "Banner image" });
 
     new Setting(containerEl)
-      .setName("Banner image")
-      .setDesc("Choose an image stored in this vault for the top Dashboard banner.")
+      .setName("Local banner image")
+      .setDesc(
+        `Choose an image from anywhere on this device. A copy will be saved in “${BANNER_ASSET_FOLDER}” inside this vault.`,
+      )
       .addText((text) =>
         text
-          .setPlaceholder("VaultCast/background.jpg")
+          .setPlaceholder(`${BANNER_ASSET_FOLDER}/background.jpg`)
           .setValue(this.plugin.settings.backgroundPath)
-          .onChange(async (value) => {
-            this.plugin.settings.backgroundPath = value.trim();
-            await this.plugin.saveSettings();
-          }),
+          .setDisabled(true),
       )
       .addButton((button) =>
         button.setButtonText("Choose image").onClick(() => {
-          new WallpaperPicker(this.app, async (file) => {
-            this.plugin.settings.backgroundPath = file.path;
-            await this.plugin.saveSettings();
-            this.display();
-          }).open();
+          const picker = document.createElement("input");
+          picker.type = "file";
+          picker.accept =
+            ".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif";
+          picker.addEventListener(
+            "change",
+            async () => {
+              const file = picker.files?.[0];
+              if (!file) return;
+              try {
+                this.plugin.settings.backgroundPath =
+                  await this.plugin.importBannerImage(file);
+                this.plugin.settings.backgroundUrl = "";
+                await this.plugin.saveSettings();
+                this.display();
+                new Notice("Banner image copied into this vault.");
+              } catch (error) {
+                console.error("[Card Dashboard] Banner import failed", error);
+                new Notice(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not import the banner image.",
+                );
+              }
+            },
+            { once: true },
+          );
+          picker.click();
         }),
       );
 
@@ -1491,27 +1542,6 @@ class CardDashboardSettings extends PluginSettingTab {
             }),
         );
     }
-  }
-}
-
-class WallpaperPicker extends FuzzySuggestModal {
-  constructor(app, onSelect) {
-    super(app);
-    this.onSelect = onSelect;
-  }
-
-  getItems() {
-    return this.app.vault
-      .getFiles()
-      .filter((file) => /^(png|jpe?g|webp|gif)$/i.test(file.extension));
-  }
-
-  getItemText(file) {
-    return file.path;
-  }
-
-  onChooseItem(file) {
-    void this.onSelect(file);
   }
 }
 
